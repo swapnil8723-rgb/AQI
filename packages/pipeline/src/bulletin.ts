@@ -1,9 +1,10 @@
 /**
  * CPCB daily AQI bulletin ("Air Quality Index on Sep 26, 2026 @ 4 PM").
  *
- * Published as a PDF, not an HTML table: cpcb.nic.in/aqi_report.php redirects
- * to https://cpcb.gov.in/upload/Downloads/AQI_Bulletin_YYYYMMDD.pdf (checked
- * 26 Sep 2026). The Worker extracts the text with unpdf and hands it here.
+ * Published as a PDF, not an HTML table. CPCB rebuilt its site on 2 Dec 2026:
+ * the PDFs, all the way back to 2015, moved from /upload/Downloads/ to
+ * /backend/storage/daily_aqi_bulletin/ (checked 25 Dec 2026). The old address
+ * answers 200 with the HTML home page, so callers must check the content type. The Worker extracts the text with unpdf and hands it here.
  *
  * Text layout per row (a city name or pollutant list may wrap onto the next line):
  *   "18 Aurangabad\n(Maharashtra)\nSatisfactory 62 PM2.5, PM10\n3/3"
@@ -14,11 +15,11 @@ import { CITIES } from '@saans/data';
 import type { Bulletin, BulletinRow } from './types.ts';
 
 export function bulletinUrl(date: string): string {
-  return `https://cpcb.gov.in/upload/Downloads/AQI_Bulletin_${date.replaceAll('-', '')}.pdf`;
+  return `https://cpcb.gov.in/backend/storage/daily_aqi_bulletin/AQI_Bulletin_${date.replaceAll('-', '')}.pdf`;
 }
 
-/** The page CPCB links to; it redirects to the day's PDF. */
-export const BULLETIN_PAGE = 'https://cpcb.nic.in/aqi_report.php';
+/** CPCB's archive page: the latest ten bulletins and a date picker. */
+export const BULLETIN_PAGE = 'https://cpcb.gov.in/aqi-bulletin';
 
 const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,

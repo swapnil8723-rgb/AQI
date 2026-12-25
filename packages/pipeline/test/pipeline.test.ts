@@ -7,6 +7,7 @@ import {
   buildBundle,
   buildStations,
   bulletinKey,
+  bulletinUrl,
   hourUtc,
   istAt,
   istDate,
@@ -217,6 +218,10 @@ describe('parseBulletinText (real bulletin, 26 Sep 2026)', () => {
       '1 Agra Very Poor 355 PM2.5 1 2 ??? garbage 3 Ajmer Poor 233 PM2.5 1 4 Greater_Noida Severe 410 PM2.5 1 5 Gurugram# Very Poor 389 PM2.5 1';
     expect(parseBulletinText(t)!.rows.map((r) => r.city)).toEqual(['Agra', 'Ajmer', 'Greater Noida', 'Gurugram']);
   });
+  it('links to the PDF where CPCB keeps it since Dec 2026', () => {
+    expect(bulletinUrl('2026-12-24')).toBe('https://cpcb.gov.in/backend/storage/daily_aqi_bulletin/AQI_Bulletin_20261224.pdf');
+  });
+
   it('returns null for text that is not a bulletin', () => {
     expect(parseBulletinText('404 Not Found')).toBeNull();
   });

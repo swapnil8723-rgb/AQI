@@ -113,8 +113,8 @@ async function timed<T>(job: JobName, fn: () => Promise<T>, quiet?: (r: T) => bo
   const at = new Date(t0).toISOString();
   try {
     const r = await fn();
-    const o = (r ?? {}) as { rows?: number; stations?: number };
-    if (!quiet?.(r)) await record(job, { at, ok: true, ms: Date.now() - t0, message: JSON.stringify(r).slice(0, 400), rows: o.rows, stations: o.stations });
+    const o = (r ?? {}) as { rows?: number; stations?: number; late?: boolean };
+    if (!quiet?.(r)) await record(job, { at, ok: !o.late, ms: Date.now() - t0, message: JSON.stringify(r).slice(0, 400), rows: o.rows, stations: o.stations });
     console.log(`${job}: ok in ${Date.now() - t0} ms`, JSON.stringify(r));
     return r;
   } catch (e) {
@@ -234,7 +234,7 @@ async function hourly() {
 }
 
 // ─── 4 PM bulletin ──────────────────────────────────────────────────────
-async function bulletin(date: string, final: boolean) {
+async function bulletin(date: string, final: boolean, withReplay = true) {
   const have = await read<{ n: number }>('bulletin_count', date);
   if (have.n > 50) return { status: 'already-stored', date };
   const url = bulletinUrl(date);
@@ -242,7 +242,10 @@ async function bulletin(date: string, final: boolean) {
   const type = res.headers.get('content-type') ?? '';
   if (!res.ok || !type.includes('pdf')) {
     if (final) throw new Error(`bulletin for ${date} not published by 21:00 IST (HTTP ${res.status}, ${type})`);
-    return { status: 'not-published', date };
+    // Yesterday's bulletin still missing is a fault, not a wait: /health must say so.
+    const late = date < istDate(Date.now());
+    if (late) console.warn(`::warning::bulletin for ${date} is missing (HTTP ${res.status}, ${type}) — has CPCB moved the PDFs?`);
+    return { status: 'not-published', date, late };
   }
   const pdf = await getDocumentProxy(new Uint8Array(await res.arrayBuffer()));
   const { text } = await extractText(pdf, { mergePages: true });
@@ -264,7 +267,12 @@ async function bulletin(date: string, final: boolean) {
     .filter((x) => Math.abs(x.delta) > 0.1);
   for (const x of off) console.log(`::warning::${date} ${x.slug}: ours ${x.ours} vs CPCB ${x.cpcb} (${(x.delta * 100).toFixed(0)}%)`);
 
-  // The home map's 30-day replay.
+  const replayCities = withReplay ? await replay30(date) : undefined;
+  return { status: 'stored', date, cities: b.rows.length, offBy10: off.length, replayCities };
+}
+
+/** The home map's 30-day replay, ending on `date`. */
+async function replay30(date: string): Promise<number> {
   const from = addDays(date, -29);
   const rows = await read<{ c: string; d: string; aqi: number }[]>('bulletins_all', from, date);
   const coords = [...CITY_COORDS];
@@ -273,7 +281,30 @@ async function bulletin(date: string, final: boolean) {
   const dates = Array.from({ length: 30 }, (_, i) => addDays(from, i));
   const replay = buildReplay(dates, byDate, coordLookup(coords));
   await kv('replay:30d', JSON.stringify(replay));
-  return { status: 'stored', date, cities: b.rows.length, offBy10: off.length, replayCities: replay.cities.length };
+  return replay.cities.length;
+}
+
+/**
+ * Bulletins the runs above missed: after an outage or a moved PDF, automatic runs
+ * fill the last 30 days a few at a time, oldest first (D1's free plan caps writes).
+ */
+const CATCH_UP_PER_RUN = 8;
+async function catchUpBulletins(yesterday: string) {
+  const from = addDays(yesterday, -29);
+  const have = new Set((await read<{ d: string }[]>('bulletins', from, yesterday)).map((r) => r.d));
+  const missing = Array.from({ length: 30 }, (_, i) => addDays(from, i)).filter((d) => !have.has(d));
+  const stored: string[] = [];
+  for (const d of missing.slice(0, CATCH_UP_PER_RUN)) {
+    try {
+      if ((await bulletin(d, false, false)).status === 'stored') stored.push(d);
+    } catch (e) {
+      console.warn(`::warning::catch-up ${d}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  const newest = [...have, ...stored].sort().at(-1);
+  if (stored.length && newest) await replay30(newest);
+  if (missing.length) console.log(`bulletin catch-up: ${missing.length} missing, stored ${stored.join(', ') || 'none'}`);
 }
 
 // ─── Nightly archive ────────────────────────────────────────────────────
@@ -349,6 +380,8 @@ if (job === 'bulletin') {
   const evening = istHourNow >= 17;
   const date = evening ? today : addDays(today, -1);
   await attempt('bulletin', () => timed('bulletin', () => bulletin(date, evening && istHourNow >= 21), (r) => r.status === 'already-stored'));
+  // Never fails the run: the next one tries again.
+  await catchUpBulletins(addDays(today, -1)).catch((e) => console.warn(`::warning::bulletin catch-up failed: ${e instanceof Error ? e.message : String(e)}`));
 }
 if (job === 'hourly' || job === 'auto') await attempt('hourly', () => timed('hourly', () => hourly()));
 if (job === 'global') {

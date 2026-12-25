@@ -214,7 +214,7 @@ const nearby = nearbyCities(city.slug, 6);
       {cb && cb.stations.length > 0 && <div class="lg:col-span-7"><StationMap lang={lang} slug={city.slug} stations={cb.stations} /></div>}
       <div class="lg:col-span-5 flex flex-col gap-4 md:gap-6">
         <SourcePanel lang={lang} now={live} bulletin={cb?.bulletin ?? null} />
-        {cb && <DaysStrip lang={lang} days={cb.days} url={cb.bulletin?.url ?? 'https://cpcb.nic.in/aqi_report.php'} />}
+        {cb && <DaysStrip lang={lang} days={cb.days} url={cb.bulletin?.url ?? 'https://cpcb.gov.in/aqi-bulletin'} />}
       </div>
       {cb && cb.stations.length > 0 && <div class:list={[cb.stations.length > 8 || !live ? 'lg:col-span-12' : 'lg:col-span-7']}><StationsTable lang={lang} stations={cb.stations} /></div>}
       {/* Beside the 5-column source/30-day column when there is no station table, so the row fills all 12. */}

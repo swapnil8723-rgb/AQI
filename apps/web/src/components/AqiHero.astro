@@ -90,7 +90,7 @@ const lastKnown = now ?? lastHour;
   )}
   {lastYear && (
     <p class="t-small mt-1 opacity-85">
-      <a href={`https://cpcb.gov.in/upload/Downloads/AQI_Bulletin_${lastYear.d.replaceAll('-', '')}.pdf`} class="hover:underline" rel="noopener" target="_blank">
+      <a href={`https://cpcb.gov.in/backend/storage/daily_aqi_bulletin/AQI_Bulletin_${lastYear.d.replaceAll('-', '')}.pdf`} class="hover:underline" rel="noopener" target="_blank">
         {lang === 'hi' ? 'पिछले साल आज' : 'Same day last year'} ({shortDate(lastYear.d, lang)} {lastYear.d.slice(0, 4)}, CPCB): <span class="font-mono tabular">{lastYear.aqi}</span> · {catLabel(lastYear.aqi, lang)}
       </a>
     </p>

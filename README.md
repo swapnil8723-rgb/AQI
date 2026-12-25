@@ -84,7 +84,7 @@ page stays coherent. Re-run it and `npm run seed` when the preview says stale.
 |---|---|
 | What is the feed's value? | `avg_value` is CPCB's **sub-index**, not a concentration (fields are `min_value/max_value/avg_value`; min/max = 24-h hourly range). Concentrations are recovered by inverting the NAQI table. |
 | Can we reproduce CPCB? | Yes. Station AQI = max sub-index (≥ 3 pollutants incl. PM); city = mean of stations; the feed's `city` field is CPCB's own grouping. With the feed as it stood at 16:00 IST on 20 and 23 Sep: **97% of 478 city-days within ±10% of the bulletin, 85% identical, 49/50 launch city-days within ±10%.** |
-| Where is the bulletin? | A **PDF**, not an HTML table: `cpcb.gov.in/upload/Downloads/AQI_Bulletin_YYYYMMDD.pdf`, online back to 2015 in three layouts — all parsed. |
+| Where is the bulletin? | A **PDF**, not an HTML table: `cpcb.gov.in/backend/storage/daily_aqi_bulletin/AQI_Bulletin_YYYYMMDD.pdf`, online back to 2015 in three layouts — all parsed. |
 | Abnormal readings | Calibrated on 3,279 real rows: flat traces at Moderate+ (e.g. a stuck CO sensor at 147–148 all day), spikes the city doesn't share, PM2.5 > PM10 (seen 0/386), negatives. Flagged, never deleted. |
 | Worker end to end | On workerd locally: 3,279 real rows → 503 stations, D1, R2 raw archive, KV bundle; the bulletin job fetched and parsed CPCB's real PDF inside the Worker and reconciled 25/25 launch cities within ±10% (21 identical). |
 

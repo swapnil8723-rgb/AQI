@@ -62,7 +62,7 @@ for (let d = first; d < today; d = addDays(d, 1)) {
   let bytes: Uint8Array;
   if (existsSync(file)) bytes = new Uint8Array(readFileSync(file));
   else {
-    const r = await fetch(`https://cpcb.gov.in/upload/Downloads/AQI_Bulletin_${d.replaceAll('-', '')}.pdf`, { headers: { 'user-agent': UA } });
+    const r = await fetch(`https://cpcb.gov.in/backend/storage/daily_aqi_bulletin/AQI_Bulletin_${d.replaceAll('-', '')}.pdf`, { headers: { 'user-agent': UA } });
     if (!r.ok || !(r.headers.get('content-type') ?? '').includes('pdf')) continue;
     bytes = new Uint8Array(await r.arrayBuffer());
     writeFileSync(file, bytes);
